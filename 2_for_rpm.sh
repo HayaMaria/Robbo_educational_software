@@ -30,7 +30,7 @@ fi
 echo $SUDO_USER
 echo $user
 echo $user_home
-echo $user_desktop 
+echo $user_desktop
 
 
 # delete old repitierhost install
@@ -51,10 +51,9 @@ sudo rm -f "$user_desktop/repetier-RepetierHost.desktop"
 sudo tar -xvf repetierhost.tar.gz -C /opt
 
 cd $current_dir
-sudo rm -rf ~/.local/share/RepetierHost/
-
-sudo apt-get -qqy install mono-complete 
-sudo apt-get -qqy install freeglut3
+sudo rm -rf $user_home/.local/share/RepetierHost/
+sudo dnf -y install mono-complete
+sudo dnf -y install freeglut
 
 cd /opt/RepetierHost
 sudo bash ./configureFirst.sh
@@ -79,39 +78,37 @@ sudo chmod -R 777 "$user_home/.Slic3rPE"
 sudo chmod -R 777 "$user_home/.mono"
 echo "rights on .mono and .SlicerSlic3r and .SlicerSlic3rPE are 777-------------------------------------------------------------------"
 
-find $user_home/.Slic3r -type f -name '*' -exec sed -i -r 's/robboclub/'$USER'/g' {} \;
-find $user_home/.Slic3rPE -type f -name '*' -exec sed -i -r 's/robboclub/'$USER'/g' {} \;
-find $user_home/.mono -type f -name '*' -exec sed -i -r 's/robboclub/'$USER'/g' {} \;
+find $user_home/.Slic3r -type f -name '*' -exec sed -i -r 's/robboclub/'$SUDO_USER'/g' {} \;
+find $user_home/.Slic3rPE -type f -name '*' -exec sed -i -r 's/robboclub/'$SUDO_USER'/g' {} \;
+find $user_home/.mono -type f -name '*' -exec sed -i -r 's/robboclub/'$SUDO_USER'/g' {} \;
 
 cd $current_dir
 
 #copy PrusaSlicer and config for Protos
-#cp -r ./PrusaSlicer ~/ 
+#cp -r ./PrusaSlicer ~/
 #sudo chmod -R 777 $user_home/PrusaSlicer
 
 ##копируем конфигбандлы в домашнюю директорию, чтобы в случае проблем с .slic3r и .slic3rpe можно было загрузить пресеты из бандлов
 #copy settings for Protos
-sudo cp -r PrusaSlicer_config_bundle  $user_home/     
-sudo chmod -R 777 $user_home/PrusaSlicer_config_bundle  
+sudo cp -r PrusaSlicer_config_bundle $user_home/
+sudo chmod 777 $user_home/PrusaSlicer_config_bundle
 
 #copy settings for ROBBO MINI
-sudo cp -r Slic3r_config_bundle  $user_home/          
-sudo chmod -R 777 $user_home/Slic3r_config_bundle       
-
-new_dir="$user_home/.local/share/RepetierHost"
+sudo cp -r Slic3r_config_bundle $user_home/
+sudo chmod 777 $user_home/Slic3r_config_bundle
 
 sudo tar -xvf slic3r-1.3.0-linux-x64.tar.bz2 -C /opt/RepetierHost/
 sudo tar -xvf PrusaSlicer-2.0.0+linux64-201905201652.tar.bz2 -C /opt/RepetierHost/
 chmod -R 777 "/opt/RepetierHost"
 
-sudo mkdir $user_home/.local/share/RepetierHost/
-sudo tar -xvf Slic3r_local.tar.gz -C "$new_dir"
-sudo chmod -R 777 "$new_dir"
+sudo mkdir -p $user_home/.local/share/RepetierHost/
+sudo tar -xvf Slic3r_local.tar.gz -C $user_home/.local/share/RepetierHost/
+sudo chmod -R 777 $user_home/.local/share/RepetierHost/
 
 #для установки рабочего конфига .mono ставим пакет xmlstarlet, чтобы отредактировать xml таблицу в папке .mono
-sudo apt install xmlstarlet
+sudo dnf -y install xmlstarlet
 
-
+new_dir="$user_home/.local/share/RepetierHost"
 cd $user_home/.mono/registry/CurrentUser/software/repetier
 sudo xmlstarlet ed --inplace -u "/values/value[5]" -v "$new_dir" values.xml
 
