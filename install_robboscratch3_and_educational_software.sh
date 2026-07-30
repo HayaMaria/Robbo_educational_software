@@ -5,7 +5,10 @@ current_dir=`pwd`
 user_desktop=`xdg-user-dir DESKTOP`
 # homedir=$( getent passwd "$SUDO_USER" | cut -d: -f6 );
 
-echo "$user_home ; $current_dir ; $user_desktop ; $homedir ; $HOME";
+# Подключаем файл с переменными, содержащими имена файлов компонентов
+source "$current_dir/components.sh"
+
+echo "$user_home ; $current_dir ; $user_desktop ; $HOME";
 
 if [[ "$USER" == "root" ]]
 then
@@ -36,7 +39,7 @@ if [ "/$SUDO_USER" != "/root" ]
 then
 	if [ "/$SUDO_USER" != "/" ]
 	then
-        if  ! [ -f ${XDG_CONFIG_HOME:-$user_home/.config}/user-dirs.dirs ]
+        if  ! [ -f "${XDG_CONFIG_HOME:-$user_home/.config}"/user-dirs.dirs ]
         then
             echo "Manually detecting  user_home and user_desktop because these vars can't be auto detected in sudo mode"
             user_home=/home/$SUDO_USER
@@ -45,7 +48,7 @@ then
     fi
 fi
 
-echo $user_desktop
+echo "$user_desktop"
 
 # exit;
 
@@ -65,7 +68,7 @@ echo "added root and user to dialout--------------------------------------------
 # exit;
 
 # install all packages robboscratch needs to
-cd "$current_dir"
+cd "$current_dir" || exit
 # sudo dpkg --add-architecture i386
 # echo "add architecture i386-------------------------------------------------------------------"
 # sudo apt-get -qqy update
@@ -103,20 +106,22 @@ echo "installed blueman---------------------------------------------------------
 # echo "installed libpng12-0_1.2.54*-------------------------------------------------------------------"
 # # exit;
 
-#wget http://security.ubuntu.com/ubuntu/pool/universe/libg/libgksu/libgksu2-0_2.0.13~pre1-9ubuntu2_amd64.deb
-#wget http://security.ubuntu.com/ubuntu/pool/universe/g/gksu/gksu_2.0.2-9ubuntu1_amd64.deb
-# sudo apt-get -qqy install ./libgksu2-0_2.0.13~pre1-9ubuntu2_amd64.deb
-# sudo apt-get -qqy install ./gksu_2.0.2-9ubuntu1_amd64.deb
-# echo "installed libgksu2... gksu_2.0.2...-------------------------------------------------------------------"
-# # exit;
+# install pkexec (replacement for gksu)
+sudo apt-get -y install policykit-1
+echo "installed pkexec (policykit-1)-------------------------------------------------------------------"
 
 # robbo soft install
 echo "installing RobboScratch3-------------------------------------------------------------------"
-[ -f ./robboscratch3-3.50.0-2.x86_64.deb ] || { echo "ERROR: robboscratch3-3.50.0-2.x86_64.deb not found"; exit 1; }
-sudo apt-get -y install ./robboscratch3-3.50.0-2.x86_64.deb
-#sudo apt-get -y install ./robbojunior0.0.15-x64.deb
+[ -f ./"$ROBBO_SCRATCH_3" ] || { echo "ERROR: $ROBBO_SCRATCH_3 not found"; exit 1; }
+sudo apt-get -y install ./"$ROBBO_SCRATCH_3"
 echo "installed RobboScratch3-------------------------------------------------------------------"
 # exit;
+
+# robbo junior install
+echo "installing RobboJunior-------------------------------------------------------------------"
+[ -f ./"$ROBBO_JUNIOR" ] || { echo "ERROR: $ROBBO_JUNIOR not found"; exit 1; }
+sudo apt-get -y install ./"$ROBBO_JUNIOR"
+echo "installed RobboJunior-------------------------------------------------------------------"
 
 ## Scratch for Arduino s4a
 #sudo apt-get -qqy install ./S4A16.deb
@@ -147,8 +152,8 @@ echo "installing gcodetools-----------------------------------------------------
 sudo apt-get -qqy install python3-lxml
 sudo apt-get -qqy install python3-pip
 sudo pip install numpy
-[ -f gcodetools_Inkscape_v0-92-2.tar.gz ] || { echo "ERROR: gcodetools_Inkscape_v0-92-2.tar.gz not found"; exit 1; }
-sudo tar -xvf gcodetools_Inkscape_v0-92-2.tar.gz -C /usr/share/inkscape/extensions
+[ -f "$GCODETOOLS_INKSCAPE" ] || { echo "ERROR: $GCODETOOLS_INKSCAPE not found"; exit 1; }
+sudo unzip -o "$GCODETOOLS_INKSCAPE" -d /usr/share/inkscape/extensions
 #exit;
 
 #install KiCad
@@ -164,10 +169,10 @@ echo "installed kicad-----------------------------------------------------------
 #cd /opt/arduino-1.6.10/
 #./uninstall.sh
 #
-cd "$current_dir"
-[ -f RRR1.tar.gz ] || { echo "ERROR: RRR1.tar.gz not found"; exit 1; }
-sudo tar -xvf RRR1.tar.gz -C /opt
-echo "extracted RRR1.tar.gz to /opt -------------------------------------------------------------------"
+cd "$current_dir" || exit
+[ -f "$RRR1" ] || { echo "ERROR: $RRR1 not found"; exit 1; }
+sudo tar -xvf "$RRR1" -C /opt
+echo "extracted $RRR1 to /opt -------------------------------------------------------------------"
 cd /opt/processing-3.5.4/ || { echo "ERROR: /opt/processing-3.5.4/ not found"; exit 1; }
 echo "installing processing-3.5.4-------------------------------------------------------------------"
 sudo ./install.sh
@@ -175,41 +180,52 @@ cd /opt/arduino-1.0.5/ || { echo "ERROR: /opt/arduino-1.0.5/ not found"; exit 1;
 echo "installing arduino -------------------------------------------------------------------"
 sudo ./install.sh
 
-cd "$current_dir"
-cp -f "$current_dir/arduino-arduinoide105.desktop" "$user_desktop"
-sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/arduino-arduinoide105.desktop" && sudo chmod 644 "$user_desktop/arduino-arduinoide105.desktop"
-sudo cp -f "$current_dir/arduino-arduinoide105.desktop" /usr/share/applications/
+cd "$current_dir" || exit
+cp -f "$current_dir/$ARDUINO_ARDUINOIDE105_DESKTOP" "$user_desktop"
+sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/$ARDUINO_ARDUINOIDE105_DESKTOP" && sudo chmod 644 "$user_desktop/$ARDUINO_ARDUINOIDE105_DESKTOP"
+sudo cp -f "$current_dir/$ARDUINO_ARDUINOIDE105_DESKTOP" /usr/share/applications/
 
 
-cd "$current_dir"
-[ -f arduino-1.8.19-linux64.tar.xz ] || { echo "ERROR: arduino-1.8.19-linux64.tar.xz not found"; exit 1; }
-sudo tar -xvf arduino-1.8.19-linux64.tar.xz -C /opt
-cd /opt/arduino-1.8.19/ || { echo "ERROR: /opt/arduino-1.8.19/ not found"; exit 1; }
+cd "$current_dir" || exit
+[ -f "$ARDUINO" ] || { echo "ERROR: $ARDUINO not found"; exit 1; }
+sudo unzip -o "$ARDUINO" -d /opt
+# определяем имя распакованной папки для запуска установки
+ARDUINO_DIR=$(find /opt -maxdepth 1 -name "arduino*" -type d | head -1)
+if [ -z "$ARDUINO_DIR" ]; then
+    echo "ERROR: could not find Arduino directory in /opt after extracting $ARDUINO"
+    exit 1
+fi
+echo "Arduino extracted to: $ARDUINO_DIR"
+cd "$ARDUINO_DIR" || { echo "ERROR: $ARDUINO_DIR not found"; exit 1; }
 sudo ./install.sh
 sudo ./arduino-linux-setup.sh "$SUDO_USER"
 
 #cd "$current_dir"
 #sudo tar -xvf RRR1.tar.gz -C /opt
 
-cp -f "$current_dir/gcompris.desktop" "$user_desktop"
-sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/gcompris.desktop" && sudo chmod 644 "$user_desktop/gcompris.desktop"
-sudo cp -f "$current_dir/gcompris.desktop" /usr/share/applications/
+cd "$current_dir" || exit
+[ -f "$GCOMPRIS_QT" ] || { echo "ERROR: $GCOMPRIS_QT not found"; exit 1; }
+sudo bash ./"$GCOMPRIS_QT"
+echo "installed GCompris-------------------------------------------------------------------"
+cp -f "$current_dir/$GCOMPRIS_DESKTOP" "$user_desktop"
+sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/$GCOMPRIS_DESKTOP" && sudo chmod 644 "$user_desktop/$GCOMPRIS_DESKTOP"
+sudo cp -f "$current_dir/$GCOMPRIS_DESKTOP" /usr/share/applications/
 
-cp -f "$current_dir/arduino-arduinoide.desktop" "$user_desktop"
-sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/arduino-arduinoide.desktop" && sudo chmod 644 "$user_desktop/arduino-arduinoide.desktop"
-sudo cp -f "$current_dir/arduino-arduinoide.desktop" /usr/share/applications/
+cp -f "$current_dir/$ARDUINO_ARDUINOIDE_DESKTOP" "$user_desktop"
+sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/$ARDUINO_ARDUINOIDE_DESKTOP" && sudo chmod 644 "$user_desktop/$ARDUINO_ARDUINOIDE_DESKTOP"
+sudo cp -f "$current_dir/$ARDUINO_ARDUINOIDE_DESKTOP" /usr/share/applications/
 
-cp -f "$current_dir/processing-pde.desktop" "$user_desktop"
-sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/processing-pde.desktop" && sudo chmod 644 "$user_desktop/processing-pde.desktop"
-sudo cp -f "$current_dir/processing-pde.desktop" /usr/share/applications
+cp -f "$current_dir/$PROCESSING_PDE_DESKTOP" "$user_desktop"
+sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/$PROCESSING_PDE_DESKTOP" && sudo chmod 644 "$user_desktop/$PROCESSING_PDE_DESKTOP"
+sudo cp -f "$current_dir/$PROCESSING_PDE_DESKTOP" /usr/share/applications
 
-cp -f "$current_dir/freecad.desktop" "$user_desktop"
-sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/freecad.desktop" && sudo chmod 644 "$user_desktop/freecad.desktop"
-sudo cp -f "$current_dir/freecad.desktop" /usr/share/applications/
+cp -f "$current_dir/$FREECAD_DESKTOP" "$user_desktop"
+sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/$FREECAD_DESKTOP" && sudo chmod 644 "$user_desktop/$FREECAD_DESKTOP"
+sudo cp -f "$current_dir/$FREECAD_DESKTOP" /usr/share/applications/
 
-cp -f "$current_dir/inkscape.desktop" "$user_desktop"
-sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/inkscape.desktop" && sudo chmod 644 "$user_desktop/inkscape.desktop"
-sudo cp -f "$current_dir/inkscape.desktop" /usr/share/applications/
+cp -f "$current_dir/$INKSCAPE_DESKTOP" "$user_desktop"
+sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/$INKSCAPE_DESKTOP" && sudo chmod 644 "$user_desktop/$INKSCAPE_DESKTOP"
+sudo cp -f "$current_dir/$INKSCAPE_DESKTOP" /usr/share/applications/
 
 # copy dir with Ardunio sketch to be uploaded with Scratch4arduino
 #cp -rf "$current_dir/Arduino" "$user_desktop/Arduino_S4A"
@@ -218,13 +234,8 @@ sudo cp -f "$current_dir/inkscape.desktop" /usr/share/applications/
 # Install Ardublock plugin to Arduino 1.0.5
 
 sudo mkdir -p /opt/arduino-1.0.5/tools/ArduBlockTool/tool
-sudo cp -f "$current_dir/ardublock-russian-20130810.jar" /opt/arduino-1.0.5/tools/ArduBlockTool/tool
-echo "ardublock-russian-20130810.jar-------------------------------------------------------------------"
-
-#install unity hub
-sudo cp -f "$current_dir/UnityHub.AppImage" "$user_desktop"
-sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/UnityHub.AppImage" && sudo chmod 755 "$user_desktop/UnityHub.AppImage"
-
+sudo unzip -o "$current_dir/$ARDUBLOCK" -d /opt/arduino-1.0.5/tools/ArduBlockTool/tool
+echo "$ARDUBLOCK-------------------------------------------------------------------"
 
 ## fix
 sudo apt-get install -qqyf
@@ -240,10 +251,10 @@ sudo apt-get install -qqyf
 
 echo "переходим на установку Repetierhost для Robbo 3D mini"
 export LOG_FILE
-cd "$current_dir"
-if [ -f ./2.sh ]; then
-    ./2.sh
+cd "$current_dir" || exit
+if [ -f ./install_repetierhost_for_robbo3dmini.sh ]; then
+    ./install_repetierhost_for_robbo3dmini.sh
 else
-    echo "ERROR: 2.sh not found in $current_dir"
+    echo "ERROR: install_repetierhost_for_robbo3dmini.sh not found in $current_dir"
     exit 1
 fi
