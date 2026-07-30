@@ -39,12 +39,29 @@ if [ "/$SUDO_USER" != "/root" ]
 then
 	if [ "/$SUDO_USER" != "/" ]
 	then
-        if  ! [ -f "${XDG_CONFIG_HOME:-$user_home/.config}"/user-dirs.dirs ]
-        then
-            echo "Manually detecting  user_home and user_desktop because these vars can't be auto detected in sudo mode"
-            user_home=/home/$SUDO_USER
-            user_desktop="${user_home}/Рабочий стол"
+        user_home=/home/$SUDO_USER
+        # Пытаемся определить рабочий стол через xdg-user-dir, запуская от имени пользователя
+        user_desktop=$(sudo -u "$SUDO_USER" xdg-user-dir DESKTOP 2>/dev/null)
+        if [ -z "$user_desktop" ] || [ ! -d "$user_desktop" ]; then
+            if [ -f "${XDG_CONFIG_HOME:-$user_home/.config}/user-dirs.dirs" ]; then
+                source "${XDG_CONFIG_HOME:-$user_home/.config}/user-dirs.dirs"
+                user_desktop="${XDG_DESKTOP_DIR:-$user_home/Desktop}"
+            else
+                echo "Manually detecting user_desktop because xdg-user-dir failed"
+                # Пробуем разные варианты названия папки рабочего стола
+                for dir in "Рабочий стол" "Desktop" "桌面" "Escritorio" "Bureau"; do
+                    if [ -d "$user_home/$dir" ]; then
+                        user_desktop="$user_home/$dir"
+                        break
+                    fi
+                done
+                # Если ничего не нашли, используем Desktop
+                if [ -z "$user_desktop" ]; then
+                    user_desktop="$user_home/Desktop"
+                fi
+            fi
         fi
+        echo "Detected user_desktop: $user_desktop"
     fi
 fi
 
@@ -57,7 +74,7 @@ sudo apt-get update
 #echo "please enter your user password and press enter"
 #echo "пожалуйста введите свой пароль и нажмите enter"
 # remove repo arduino
-sudo apt-get remove arduino
+sudo apt-get -y remove arduino
 echo "Old arduino was removed-------------------------------------------------------------------"
 # exit;
 
@@ -119,9 +136,12 @@ echo "installed RobboScratch3---------------------------------------------------
 
 # robbo junior install
 echo "installing RobboJunior-------------------------------------------------------------------"
-[ -f ./"$ROBBO_JUNIOR" ] || { echo "ERROR: $ROBBO_JUNIOR not found"; exit 1; }
-sudo apt-get -y install ./"$ROBBO_JUNIOR"
-echo "installed RobboJunior-------------------------------------------------------------------"
+if [ -f ./"$ROBBO_JUNIOR" ]; then
+    sudo apt-get -y install ./"$ROBBO_JUNIOR" && echo "installed RobboJunior-------------------------------------------------------------------" || echo "WARNING: RobboJunior installation failed (see error above), continuing..."
+else
+    echo "ERROR: $ROBBO_JUNIOR not found, skipping RobboJunior"
+fi
+echo "--- RobboJunior section end ---"
 
 ## Scratch for Arduino s4a
 #sudo apt-get -qqy install ./S4A16.deb
@@ -159,10 +179,8 @@ sudo unzip -o "$GCODETOOLS_INKSCAPE" -d /usr/share/inkscape/extensions
 #install KiCad
 
 echo "installing kicad-------------------------------------------------------------------"
-
-sudo apt-get -qqy  install kicad
-
-echo "installed kicad-------------------------------------------------------------------"
+sudo apt-get -qqy install kicad && echo "installed kicad-------------------------------------------------------------------" || echo "WARNING: KiCad installation failed (see error above), continuing..."
+echo "--- KiCad section end ---"
 ##Install Arduino IDE 1.0.5 /// processing /// gcompris
 
 #uninstall different
@@ -205,7 +223,8 @@ sudo ./arduino-linux-setup.sh "$SUDO_USER"
 
 cd "$current_dir" || exit
 [ -f "$GCOMPRIS_QT" ] || { echo "ERROR: $GCOMPRIS_QT not found"; exit 1; }
-sudo bash ./"$GCOMPRIS_QT"
+# Автоматический режим установки GCompris: принимаем лицензию и используем путь по умолчанию
+echo -e "y\n" | sudo bash ./"$GCOMPRIS_QT" --auto 2>/dev/null || echo -e "y\nY\n" | sudo bash ./"$GCOMPRIS_QT" 2>/dev/null || echo "WARNING: GCompris installation may have had issues, continuing..."
 echo "installed GCompris-------------------------------------------------------------------"
 cp -f "$current_dir/$GCOMPRIS_DESKTOP" "$user_desktop"
 sudo chown "$SUDO_USER:$SUDO_USER" "$user_desktop/$GCOMPRIS_DESKTOP" && sudo chmod 644 "$user_desktop/$GCOMPRIS_DESKTOP"
